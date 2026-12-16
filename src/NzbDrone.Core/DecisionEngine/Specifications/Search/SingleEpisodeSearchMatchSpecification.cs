@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.IndexerSearch.Definitions;
@@ -47,17 +49,32 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
                 return DownloadSpecDecision.Accept();
             }
 
+            var performerMatched = PerformerMatches(remoteEpisode, singleEpisodeSpec);
+
             if (!singleEpisodeSpec.ReleaseDate.HasValue)
             {
+                if (performerMatched)
+                {
+                    _logger.Debug("Release matched by performer: {0}", remoteEpisode.ParsedEpisodeInfo.ReleaseTitle);
+                    return DownloadSpecDecision.Accept();
+                }
+
                 _logger.Debug("Searched episode has no release date, skipping.");
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.NoEpisodeReleaseDate, "No Episode Release Date");
             }
 
-            // TODO match by performer or release date
             var releaseDate = singleEpisodeSpec.ReleaseDate.Value.ToString(Episode.AIR_DATE_FORMAT);
 
             if (releaseDate != remoteEpisode.ParsedEpisodeInfo.AirDate)
             {
+                // Release date did not match. When the search was performer based, accept the
+                // release if one of the searched performers appears in the release title.
+                if (performerMatched)
+                {
+                    _logger.Debug("Release date did not match but performer did, accepting: {0}", remoteEpisode.ParsedEpisodeInfo.ReleaseTitle);
+                    return DownloadSpecDecision.Accept();
+                }
+
                 _logger.Debug("Release date does not match searched episode, skipping.");
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongEpisode, "Wrong Episode");
             }
@@ -75,6 +92,82 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
             // }
 
             return DownloadSpecDecision.Accept();
+        }
+
+        private static readonly Regex TokenSplit = new Regex(@"[^a-z0-9]+", RegexOptions.Compiled);
+
+        private static bool PerformerMatches(RemoteEpisode remoteEpisode, SingleEpisodeSearchCriteria singleEpisodeSpec)
+        {
+            if (singleEpisodeSpec.Performers == null || !singleEpisodeSpec.Performers.Any())
+            {
+                return false;
+            }
+
+            var releaseTitle = remoteEpisode.ParsedEpisodeInfo?.ReleaseTitle;
+
+            if (releaseTitle.IsNullOrWhiteSpace())
+            {
+                return false;
+            }
+
+            var releaseTokens = Tokenize(releaseTitle);
+
+            if (releaseTokens.Length == 0)
+            {
+                return false;
+            }
+
+            return singleEpisodeSpec.Performers
+                .Where(p => !p.IsNullOrWhiteSpace())
+                .Any(p => PerformerInTokens(releaseTokens, p));
+        }
+
+        private static bool PerformerInTokens(string[] releaseTokens, string performer)
+        {
+            var performerTokens = Tokenize(performer);
+
+            if (performerTokens.Length == 0)
+            {
+                return false;
+            }
+
+            // Whole name concatenated into a single release token, e.g. "MiaSmith".
+            var joined = string.Concat(performerTokens);
+
+            if (releaseTokens.Contains(joined))
+            {
+                return true;
+            }
+
+            // Performer tokens appearing as a contiguous run of whole tokens, so "mia"
+            // matches the token "mia" but not a substring of "miami".
+            for (var i = 0; i + performerTokens.Length <= releaseTokens.Length; i++)
+            {
+                var allMatch = true;
+
+                for (var j = 0; j < performerTokens.Length; j++)
+                {
+                    if (releaseTokens[i + j] != performerTokens[j])
+                    {
+                        allMatch = false;
+                        break;
+                    }
+                }
+
+                if (allMatch)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string[] Tokenize(string value)
+        {
+            return TokenSplit.Split(value.ToLowerInvariant())
+                .Where(t => t.Length > 0)
+                .ToArray();
         }
     }
 }

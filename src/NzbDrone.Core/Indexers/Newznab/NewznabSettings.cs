@@ -111,6 +111,9 @@ namespace NzbDrone.Core.Indexers.Newznab
         [FieldDefinition(14, Type = FieldType.Select, SelectOptions = typeof(FailDownloads), Label = "Fail Downloads", HelpText = "Mark downloads containing these file types as failed", Advanced = true)]
         public IEnumerable<int> FailDownloads { get; set; }
 
+        [FieldDefinition(15, Label = "Search Performer + Title", Type = FieldType.Checkbox, HelpText = "Search using performer name (and title) instead of only the site. Useful for indexers organised by performer rather than studio.", Advanced = true)]
+        public bool SearchPerformerTitle { get; set; }
+
         // If you need to add another field here, update TorznabSettings as well and this comment
 
         public virtual NzbDroneValidationResult Validate()
