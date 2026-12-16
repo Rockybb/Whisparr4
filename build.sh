@@ -138,8 +138,10 @@ PackageLinux()
     echo "Adding Whisparr.Mono to UpdatePackage"
     cp $folder/Whisparr.Mono.* $folder/Whisparr.Update
     if [ "$framework" = "net10.0" ]; then
-        cp $folder/Mono.Posix.NETStandard.* $folder/Whisparr.Update
-        cp $folder/libMonoPosixHelper.* $folder/Whisparr.Update
+        # These Mono interop helpers are not emitted by the self-contained
+        # net10.0 build; copy them into the update package only when present.
+        cp $folder/Mono.Posix.NETStandard.* $folder/Whisparr.Update 2>/dev/null || true
+        cp $folder/libMonoPosixHelper.* $folder/Whisparr.Update 2>/dev/null || true
     fi
 
     ProgressEnd "Creating $runtime Package for $framework"
@@ -166,8 +168,10 @@ PackageMacOS()
     echo "Adding Whisparr.Mono to UpdatePackage"
     cp $folder/Whisparr.Mono.* $folder/Whisparr.Update
     if [ "$framework" = "net10.0" ]; then
-        cp $folder/Mono.Posix.NETStandard.* $folder/Whisparr.Update
-        cp $folder/libMonoPosixHelper.* $folder/Whisparr.Update
+        # These Mono interop helpers are not emitted by the self-contained
+        # net10.0 build; copy them into the update package only when present.
+        cp $folder/Mono.Posix.NETStandard.* $folder/Whisparr.Update 2>/dev/null || true
+        cp $folder/libMonoPosixHelper.* $folder/Whisparr.Update 2>/dev/null || true
     fi
 
     ProgressEnd 'Creating MacOS Package'
