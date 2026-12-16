@@ -1,0 +1,4 @@
+# The runtime image only needs the pre-built package. Keep the build context
+# small by excluding everything except the artifacts the Dockerfile copies.
+*
+!_artifacts
