@@ -11,6 +11,8 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
 {
     public class SingleEpisodeSearchMatchSpecification : IDownloadDecisionEngineSpecification
     {
+        private static readonly Regex TokenSplit = new Regex(@"[^a-z0-9]+", RegexOptions.Compiled);
+
         private readonly Logger _logger;
 
         public SingleEpisodeSearchMatchSpecification(Logger logger)
@@ -93,8 +95,6 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
 
             return DownloadSpecDecision.Accept();
         }
-
-        private static readonly Regex TokenSplit = new Regex(@"[^a-z0-9]+", RegexOptions.Compiled);
 
         private static bool PerformerMatches(RemoteEpisode remoteEpisode, SingleEpisodeSearchCriteria singleEpisodeSpec)
         {

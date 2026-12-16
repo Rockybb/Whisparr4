@@ -12,12 +12,12 @@ namespace NzbDrone.Core.Indexers.Newznab
 {
     public class NewznabRequestGenerator : IIndexerRequestGenerator
     {
-        private readonly Logger _logger;
-        private readonly INewznabCapabilitiesProvider _capabilitiesProvider;
-
         // Cap the number of performer based queries per search to avoid flooding indexers
         // when a scene has many performers.
         private const int MaxPerformerSearches = 3;
+
+        private readonly Logger _logger;
+        private readonly INewznabCapabilitiesProvider _capabilitiesProvider;
 
         public ProviderDefinition Definition { get; set; }
         public int MaxPages { get; set; }
