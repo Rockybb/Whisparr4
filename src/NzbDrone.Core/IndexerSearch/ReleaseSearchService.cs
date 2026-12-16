@@ -85,7 +85,8 @@ namespace NzbDrone.Core.IndexerSearch
                 var searchSpec = Get<SingleEpisodeSearchCriteria>(series, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
                 var episode = episodes.First();
                 searchSpec.ReleaseDate = DateOnly.Parse(episode.AirDate);
-                searchSpec.Performer = episode.Actors.Select(p => p.Name).FirstOrDefault();
+                searchSpec.Performers = episode.Actors.Select(p => p.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+                searchSpec.Performer = searchSpec.Performers.FirstOrDefault();
                 searchSpec.EpisodeTitle = episode.Title;
                 searchSpec.ExternalId = episode.ExternalId;
 
@@ -110,7 +111,8 @@ namespace NzbDrone.Core.IndexerSearch
 
             var searchSpec = Get<SingleEpisodeSearchCriteria>(series, new List<Episode> { episode }, monitoredOnly, userInvokedSearch, interactiveSearch);
             searchSpec.ReleaseDate = DateOnly.Parse(episode.AirDate);
-            searchSpec.Performer = episode.Actors.Select(p => p.Name).FirstOrDefault();
+            searchSpec.Performers = episode.Actors.Select(p => p.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+            searchSpec.Performer = searchSpec.Performers.FirstOrDefault();
             searchSpec.EpisodeTitle = episode.Title;
             searchSpec.ExternalId = episode.ExternalId;
 

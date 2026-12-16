@@ -15,6 +15,10 @@ namespace NzbDrone.Core.Indexers.Newznab
         private readonly Logger _logger;
         private readonly INewznabCapabilitiesProvider _capabilitiesProvider;
 
+        // Cap the number of performer based queries per search to avoid flooding indexers
+        // when a scene has many performers.
+        private const int MaxPerformerSearches = 3;
+
         public ProviderDefinition Definition { get; set; }
         public int MaxPages { get; set; }
         public int PageSize { get; set; }
@@ -132,6 +136,33 @@ namespace NzbDrone.Core.Indexers.Newznab
                             Settings.Categories,
                             "search",
                             searchQuery));
+                    }
+                }
+
+                // Add Performer based search if selected. This is independent of the site
+                // titles, so it runs once per search rather than once per scene title.
+                if (Settings.SearchPerformerTitle && searchCriteria.Performers != null && searchCriteria.Performers.Any())
+                {
+                    var performerEpisodeTitle = string.IsNullOrWhiteSpace(searchCriteria.EpisodeTitle)
+                        ? null
+                        : NewsnabifyTitle(searchCriteria.EpisodeTitle);
+
+                    foreach (var performer in searchCriteria.Performers
+                                 .Where(p => !string.IsNullOrWhiteSpace(p))
+                                 .Take(MaxPerformerSearches))
+                    {
+                        var performerTitle = NewsnabifyTitle(performer);
+
+                        // Performer + episode title, when a title is available
+                        if (performerEpisodeTitle != null)
+                        {
+                            var searchQuery = $"&q={performerTitle}+{performerEpisodeTitle}";
+                            pageableRequests.Add(GetPagedRequests(MaxPages, Settings.Categories, "search", searchQuery));
+                        }
+
+                        // Performer only
+                        var performerOnlyQuery = $"&q={performerTitle}";
+                        pageableRequests.Add(GetPagedRequests(MaxPages, Settings.Categories, "search", performerOnlyQuery));
                     }
                 }
             }
